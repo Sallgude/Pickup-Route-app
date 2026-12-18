@@ -118,6 +118,7 @@ dialog input,dialog select{width:100%;min-height:44px;font-size:16px;padding:8px
    <button type="button" class="ghost" id="showAllBtn">Show everyone at each school</button>
    <button type="button" class="ghost" id="resetDayBtn">Clear this day's taps</button>
    <button type="button" class="ghost" id="copyCsvBtn">Copy route as CSV</button>
+   <button type="button" class="ghost" id="helpBtn">Show welcome screen</button>
   </div>
   <p style="font-size:14px;color:var(--mute);margin:0 0 8px">CSV columns (one row per child): School, Phone, Mon Time … Fri Time, Last, First, Grade, Teacher, Room, Booster, Mon … Fri (1 = picked up that day), Parent. Copy the route as CSV to fix it in a spreadsheet, then upload it back.</p>
   <label class="f" for="csvPaste">Or paste a CSV here</label>
@@ -127,6 +128,42 @@ dialog input,dialog select{width:100%;min-height:44px;font-size:16px;padding:8px
   <div class="row"><button type="button" class="ghost" id="wipeBtn" style="color:var(--stop)">Delete all route data from this phone</button></div>
  </details>
 </section>
+
+<style>
+#welcome{position:fixed;inset:0;z-index:50;background:var(--bus);color:#16130b;overflow-y:auto;display:none;padding:calc(24px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom))}
+#welcome.on{display:block}
+#welcome .wrap{max-width:560px}
+#welcome h2{font-size:clamp(32px,9vw,44px);line-height:1.05;margin:0 0 10px;font-weight:800}
+#welcome p{margin:0 0 14px;font-size:17px}
+.priv{background:#16130b;color:#fffdf6;border-radius:14px;padding:12px 14px;margin:0 0 18px;font-size:15px}
+.priv b{color:var(--bus)}
+.steps{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:10px;counter-reset:st}
+.steps li{background:#fffdf6;border-radius:14px;padding:12px 14px 12px 58px;position:relative;font-size:16px;counter-increment:st}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:12px;width:32px;height:32px;border-radius:50%;background:#16130b;color:var(--bus);font-weight:800;display:grid;place-items:center}
+.steps b{display:block;font-size:17px}
+.wbtns{display:grid;gap:8px}
+.wbtns button{min-height:52px;font-size:17px}
+.dark{background:#16130b;color:var(--bus)}
+.lite{background:rgba(0,0,0,.08);color:#16130b}
+.tip{font-size:14px;margin-top:14px}
+</style>
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+ <div class="wrap">
+  <h2 id="wTitle">Your pickup list, one day at a time</h2>
+  <p>Load the week's route sheet and this app shows only the kids you're getting today, grouped by school in order of release time.</p>
+  <div class="priv"><b>Private by design.</b> The route file is read right on this phone and never uploaded. Your list and taps are saved only here, and the app works offline.</div>
+  <ol class="steps">
+   <li><b>Upload the route</b>Tap <i>Upload route</i> and pick the week's PDF. If it came in email or Slack, save it to Files first.</li>
+   <li><b>Choose your schools</b>Scroll down to <i>Schools on my route</i>, tap <i>Select none</i>, then tick the one or two schools you cover. The app remembers them for next week.</li>
+   <li><b>Check kids off</b>Tap <i>Pick up</i> when you have a child, <i>Out?</i> if they called out, and <i>+ Add child</i> for a last-minute add from that school's list.</li>
+  </ol>
+  <div class="wbtns">
+   <button type="button" class="dark" id="wUpload">Upload this week's route</button>
+   <button type="button" class="lite" id="wClose">Look around first</button>
+  </div>
+  <p class="tip">Tip: add this app to your home screen. iPhone: Safari → Share → Add to Home Screen. Android: Chrome → ⋮ → Install app. You can reopen this screen any time under More.</p>
+ </div>
+</div>
 
 <input type="file" id="file" accept="application/pdf,.pdf,.csv,text/csv" multiple hidden>
 
@@ -352,6 +389,14 @@ $('wipeBtn').onclick=()=>{
 const tidy=()=>{if(!S.route.sample)S.route.schools=combineExtensions(S.route.schools)};
 tidy();render();
 try{navigator.storage?.persist?.()}catch(e){}
+const WK='pickupWelcome.v1';
+function showWelcome(on){$('welcome').classList.toggle('on',on);document.body.style.overflow=on?'hidden':'';if(on)$('wUpload').focus()}
+function doneWelcome(){try{localStorage.setItem(WK,'1')}catch(e){}showWelcome(false)}
+$('wClose').onclick=doneWelcome;
+$('wUpload').onclick=()=>{doneWelcome();$('file').click()};
+$('helpBtn').onclick=()=>showWelcome(true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('welcome').classList.contains('on'))doneWelcome()});
+try{if(!localStorage.getItem(WK))showWelcome(true)}catch(e){showWelcome(true)}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>

@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION='pickups-v1';
+const VERSION='pickups-v2';
 const FILES=['./','index.html','parse.js','manifest.webmanifest','pdf.min.js','pdf.worker.min.js',
  'archivo-latin-400-normal.woff2','archivo-latin-600-normal.woff2','archivo-latin-800-normal.woff2',
  'icon-192.png','icon-512.png','apple-touch-icon.png'];
