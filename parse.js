@@ -62,14 +62,14 @@ function parsePage(raw,out){
       if(bd<colw*0.8&&!times[best]&&!/^0?0:00$/.test(t.s))times[best]=t.s;
     });
     // school name and phone: the nearest text row above the days row
-    let name='',phone='';
+    let name='',phone='',address='';
     const prevEnd=hi>0?heads[hi-1].y:Infinity;
     for(let j=h.i-1;j>=0&&j>=h.i-3;j--){
       const ln=L[j];if(ln.y>=prevEnd)break;
       if(/projected/i.test(ln.text)||/primary list/i.test(ln.text))break;
       const ph=ln.text.match(/\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/);
       const nm=ln.items.filter(t=>t.x+t.w<h.d.mon-colw*0.5).map(t=>t.s).join(' ').trim();
-      if(nm&&!/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(nm)){name=nm;phone=ph?ph[0].trim():'';break}
+      if(nm&&!/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(nm)){name=nm;phone=ph?ph[0].trim():'';address=ln.items.filter(t=>t.x>h.d.fri+colw*0.5).map(t=>t.s).join(' ').replace(/\s+/g,' ').trim();break}
     }
     if(!name)name='School '+(out.schools.length+1);
     // columns
@@ -107,7 +107,7 @@ function parsePage(raw,out){
       if(b&&bd<gap*0.6)b.t.push(t);
     }
     const note=L[h.i].items.filter(t=>t.x+t.w<h.d.mon-colw*0.5).map(t=>t.s).join(' ').trim();
-    const school={name,phone,note,times,kids:[]};
+    const school={name,phone,address,note,times,kids:[]};
     for(const r of rows){
       const by=k=>r.t.filter(t=>t.col===k);
       const nm=cellText(by('name'),colw*0.6);if(!nm)continue;
@@ -127,7 +127,7 @@ function mergeSchools(schools){
     const n=s.name.toLowerCase().replace(/[^a-z0-9]/g,'');
     const t=m.find(x=>x.name.toLowerCase().replace(/[^a-z0-9]/g,'')===n);
     if(!t){m.push(s);continue}
-    if(!t.phone)t.phone=s.phone;if(!t.note)t.note=s.note;DAYS.forEach(d=>{if(!t.times[d]&&s.times[d])t.times[d]=s.times[d]});
+    if(!t.phone)t.phone=s.phone;if(!t.note)t.note=s.note;if(!t.address)t.address=s.address;DAYS.forEach(d=>{if(!t.times[d]&&s.times[d])t.times[d]=s.times[d]});
     s.kids.forEach(k=>{if(!t.kids.some(x=>x.last===k.last&&x.first===k.first))t.kids.push(k)});
   }
   return m;
@@ -143,7 +143,7 @@ function combineExtensions(schools){
     const main=isExt&&(out.find(x=>key(x.name)===key(base))||out.find(x=>key(x.name).startsWith(key(base)))||schools.find(x=>x!==s&&!EXT.test(x.name)&&key(x.name).startsWith(key(base))));
     if(!main){out.push(s);continue}
     if(!out.includes(main))out.push(main);
-    if(!main.phone)main.phone=s.phone;if(!main.note)main.note=s.note;
+    if(!main.phone)main.phone=s.phone;if(!main.note)main.note=s.note;if(!main.address)main.address=s.address;
     DAYS.forEach(d=>{if(!main.times[d]&&s.times?.[d])main.times[d]=s.times[d]});
     s.kids.forEach(k=>{if(!main.kids.some(x=>x.last===k.last&&x.first===k.first))main.kids.push(k)});
   }
@@ -176,7 +176,7 @@ function parseRouteCSV(text){
   const rows=csvRows(text);if(rows.length<2)return {listDate:'',schools:[]};
   const h=rows[0].map(c=>c.toLowerCase().trim());
   const col=(...res)=>h.findIndex(c=>res.some(r=>r.test(c)));
-  const ix={school:col(/^school/),phone:col(/phone/),name:col(/^(child|student|kid)?\s*name$/),last:col(/^last/),first:col(/^first/),
+  const ix={school:col(/^school/),phone:col(/^(school\s*)?phone/),address:col(/address/),note:col(/note/),name:col(/^(child|student|kid)?\s*name$/),last:col(/^last/),first:col(/^first/),
     grade:col(/^(g|gr|grade)$/),teacher:col(/teacher|gate/),room:col(/^(rm|room)/),booster:col(/^(b|booster)/),parent:col(/parent|guardian|contact/)};
   const dayCol={},timeCol={};
   DAYS.forEach(d=>{
@@ -188,8 +188,8 @@ function parseRouteCSV(text){
   for(const r of rows.slice(1)){
     const sn=g(r,ix.school)||'School';
     let s=schools.find(x=>x.name===sn);
-    if(!s){s={name:sn,phone:'',times:{},kids:[]};schools.push(s)}
-    if(!s.phone)s.phone=g(r,ix.phone);
+    if(!s){s={name:sn,phone:'',address:'',note:'',times:{},kids:[]};schools.push(s)}
+    if(!s.phone)s.phone=g(r,ix.phone);if(!s.address)s.address=g(r,ix.address);if(!s.note)s.note=g(r,ix.note);
     DAYS.forEach(d=>{const t=g(r,timeCol[d]);if(t&&!s.times[d])s.times[d]=t});
     let last=g(r,ix.last),first=g(r,ix.first);
     if(!last&&!first){const n=g(r,ix.name);if(!n)continue;const ci=n.indexOf(',');if(ci>=0){last=n.slice(0,ci).trim();first=n.slice(ci+1).trim()}else{const p=n.split(/\s+/);first=p.shift();last=p.join(' ')}}
@@ -200,10 +200,10 @@ function parseRouteCSV(text){
 }
 function routeToCSV(route){
   const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const head=['School','Phone','Mon Time','Tue Time','Wed Time','Thu Time','Fri Time','Last','First','Grade','Teacher','Room','Booster','Mon','Tue','Wed','Thu','Fri','Parent'];
+  const head=['School','Phone','Address','Note','Mon Time','Tue Time','Wed Time','Thu Time','Fri Time','Last','First','Grade','Teacher','Room','Booster','Mon','Tue','Wed','Thu','Fri','Parent'];
   const lines=[head.join(',')];
   for(const s of route.schools)for(const k of s.kids)
-    lines.push([s.name,s.phone,...DAYS.map(d=>s.times?.[d]||''),k.last,k.first,k.grade,k.teacher,k.room,k.booster,...DAYS.map(d=>(k.days||[]).includes(d)?'1':''),k.parent].map(q).join(','));
+    lines.push([s.name,s.phone,s.address||'',s.note||'',...DAYS.map(d=>s.times?.[d]||''),k.last,k.first,k.grade,k.teacher,k.room,k.booster,...DAYS.map(d=>(k.days||[]).includes(d)?'1':''),k.parent].map(q).join(','));
   return lines.join('\n');
 }
 const api={parseRoutePages,parseRouteCSV,routeToCSV,combineExtensions};

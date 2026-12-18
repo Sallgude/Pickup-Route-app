@@ -33,7 +33,7 @@ so installed phones pick up the new version the next time they open it.
 ## CSV format
 
 One row per child, with headers:
-`School, Phone, Mon Time, Tue Time, Wed Time, Thu Time, Fri Time, Last, First, Grade, Teacher, Room, Booster, Mon, Tue, Wed, Thu, Fri, Parent`
+`School, Phone, Address, Note, Mon Time, Tue Time, Wed Time, Thu Time, Fri Time, Last, First, Grade, Teacher, Room, Booster, Mon, Tue, Wed, Thu, Fri, Parent`
 (day columns: `1` = picked up that day). Use **More → Copy route as CSV** to get one to start from.
 
 Includes pdf.js (Apache 2.0, see `pdfjs-LICENSE`) and the Archivo font (SIL OFL, see `archivo-font-LICENSE.txt`).

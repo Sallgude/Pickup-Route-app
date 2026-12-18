@@ -62,6 +62,9 @@ header h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0;font-weight:8
 .school{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .sh{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
 .sh h2{margin:0;font-size:20px;line-height:1.15}
+.sname{font-size:20px;line-height:1.15}
+.sinfo{margin-top:6px;font-size:15px;display:grid;gap:4px}
+.sinfo a{color:inherit;font-weight:600}
 .sh .ph{font-size:14px;color:var(--mute)}
 .sh .ph a{color:inherit}
 .time{text-align:right;flex:none}
@@ -69,17 +72,29 @@ header h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0;font-weight:8
 .time span{font-size:13px;color:var(--mute)}
 .time.early b{color:var(--stop)}
 .time.early span{color:var(--stop);font-weight:600}
-.kid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.kid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"n o g" "c o g" "m m m";column-gap:8px;row-gap:4px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.kid>.nm{grid-area:n}.kid>.chips{grid-area:c}.kid>.out,.kid>.rm{grid-area:o}.kid>.got{grid-area:g}.kid>.more{grid-area:m}
+.nm,.sname{background:none;border:0;padding:0;min-height:0;text-align:left;font-weight:800;color:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.nm{font-size:18px;line-height:1.2;min-height:32px}
+.nm::after,.sname::after{content:"";width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);flex:none;transition:transform .15s}
+.nm[aria-expanded=true]::after,.sname[aria-expanded=true]::after{transform:rotate(45deg)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:13px;font-weight:600;line-height:1;padding:5px 8px;border-radius:7px;background:var(--line);color:var(--ink);white-space:nowrap}
+.chip.b{background:var(--bus);color:#16130b}
+.chip.new{background:var(--stop);color:#fff}
+.chip.off{background:transparent;border:1px dashed var(--mute);color:var(--mute)}
+.more{margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px;display:grid;gap:6px}
+.more .lab{font-size:12px;font-weight:600;color:var(--mute);text-transform:none}
+.more a{color:inherit;font-weight:600}
+.ct{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .kid:last-of-type{border-bottom:0}
-.nm{font-weight:800;font-size:18px;line-height:1.2}
-.dt{font-size:14px;color:var(--mute)}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:6px;margin-right:4px;background:var(--bus);color:#16130b}
 .tag.new{background:var(--stop);color:#fff}
 .got{background:var(--line);min-width:84px}
 .got[aria-pressed=true]{background:var(--go);color:#fff}
 .out{background:transparent;border:2px solid var(--line);font-size:14px;padding:0 10px}
 .out[aria-pressed=true]{border-color:var(--stop);color:var(--stop)}
-.kid.isout .nm,.kid.isout .dt{text-decoration:line-through;opacity:.5}
+.kid.isout .nm,.kid.isout .chips{text-decoration:line-through;opacity:.5}
 .kid.isout .got{visibility:hidden}
 .kid.isgot{background:light-dark(#eaf7ef,#12261a)}
 .rm{background:transparent;color:var(--stop);padding:0 6px;min-width:44px}
@@ -120,7 +135,7 @@ dialog input,dialog select{width:100%;min-height:44px;font-size:16px;padding:8px
    <button type="button" class="ghost" id="copyCsvBtn">Copy route as CSV</button>
    <button type="button" class="ghost" id="helpBtn">Show welcome screen</button>
   </div>
-  <p style="font-size:14px;color:var(--mute);margin:0 0 8px">CSV columns (one row per child): School, Phone, Mon Time … Fri Time, Last, First, Grade, Teacher, Room, Booster, Mon … Fri (1 = picked up that day), Parent. Copy the route as CSV to fix it in a spreadsheet, then upload it back.</p>
+  <p style="font-size:14px;color:var(--mute);margin:0 0 8px">CSV columns (one row per child): School, Phone, Address, Note, Mon Time … Fri Time, Last, First, Grade, Teacher, Room, Booster, Mon … Fri (1 = picked up that day), Parent. Copy the route as CSV to fix it in a spreadsheet, then upload it back.</p>
   <label class="f" for="csvPaste">Or paste a CSV here</label>
   <textarea id="csvPaste" rows="4" style="width:100%;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px"></textarea>
   <div class="row"><button type="button" class="pri" id="csvLoadBtn">Load pasted CSV</button></div>
@@ -202,11 +217,11 @@ const DAYS=['mon','tue','wed','thu','fri'],DN=['Mon','Tue','Wed','Thu','Fri'];
 const LS='pickupRoute.v1';
 
 const SAMPLE={sample:true,listDate:'',schools:[
- {name:'Maple Grove Elementary',phone:'(555) 201-4400',times:{mon:'2:30',tue:'2:30',wed:'1:15',thu:'2:30',fri:'2:30'},kids:[
+ {name:'Maple Grove Elementary',phone:'(555) 201-4400',address:'100 Sample St, Springfield',times:{mon:'2:30',tue:'2:30',wed:'1:15',thu:'2:30',fri:'2:30'},kids:[
   {last:'ALVAREZ',first:'Nora',grade:'2',teacher:'Ms. Patel',room:'12',booster:'Y',days:['mon','tue','wed','thu','fri'],parent:'Diana'},
   {last:'BROOKS',first:'Eli',grade:'K',teacher:'Mr. Owens',room:'4',booster:'Y',days:['mon','wed','fri'],parent:'Sam'},
   {last:'CHEN',first:'Mia',grade:'4',teacher:'',room:'',booster:'N',days:['tue','thu'],parent:'Lily'}]},
- {name:'Harbor View Academy',phone:'(555) 388-1022',times:{mon:'2:45',tue:'2:45',wed:'2:45',thu:'2:45',fri:'1:45'},kids:[
+ {name:'Harbor View Academy',phone:'(555) 388-1022',address:'200 Example Ave, Springfield',times:{mon:'2:45',tue:'2:45',wed:'2:45',thu:'2:45',fri:'1:45'},kids:[
   {last:'DAVIS',first:'Owen',grade:'3',teacher:'Ms. Kim',room:'21',booster:'XL',days:['mon','tue','wed','thu','fri'],parent:'Rae'},
   {last:'ESPINOZA',first:'Lucas',grade:'1',teacher:'',room:'',booster:'Y',days:['mon','thu','fri'],parent:'Ana'}]}]};
 
@@ -230,6 +245,17 @@ function mins(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);if(!m)return 9
 function usual(sc){const c={};DAYS.forEach(d=>{const t=sc.times?.[d];if(t)c[t]=(c[t]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
 function dayState(){const k=key(weekDates[dayIdx]);return S.days[k]||(S.days[k]={got:{},out:{},added:[]})}
 const isMine=n=>S.mine[n]!==false;
+const openKids=new Set(),openSchools=new Set();
+const PH=/(\+?1[\s.-]*)?\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g;
+function contacts(t){
+ t=String(t||'');const out=[];let last=0,m;PH.lastIndex=0;
+ while((m=PH.exec(t))){out.push({name:t.slice(last,m.index).trim(),phone:m[0].trim()});last=m.index+m[0].length}
+ const tail=t.slice(last).trim();if(tail)out.push({name:tail,phone:''});
+ return out.filter(c=>c.name||c.phone);
+}
+const telHref=p=>{let d=p.replace(/\D/g,'');if(d.length===10)d='1'+d;return 'tel:+'+d};
+const mapHref=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a);
+function boosterChip(b){return b&&/^(y|xl)/i.test(b)?`<span class="chip b">${/xl/i.test(b)?'Large booster':'Booster'}</span>`:''}
 
 // ---------- save ----------
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
@@ -253,23 +279,28 @@ function render(){
  const blocks=schools.map(sc=>{
   const t=sc.times?.[day]||'',u=usual(sc),early=t&&u&&mins(t)<mins(u);
   const kids=sc.kids.filter(k=>S.showAll||(k.days||[]).includes(day)).map(k=>({k,id:kidId(sc,k),add:false}));
-  st.added.filter(a=>a.school===sc.name).forEach(a=>kids.push({k:{name:a.name,note:a.note,booster:a.booster},id:a.id,add:true}));
+  st.added.filter(a=>a.school===sc.name).forEach(a=>{const rk=a.ref&&sc.kids.find(k=>kidId(sc,k)===a.ref);kids.push({k:rk||{name:a.name,note:a.note,booster:a.booster},id:a.id,add:true})});
   return {sc,t,early,kids,m:mins(t)};
  }).filter(b=>b.kids.length).sort((a,b)=>a.m-b.m);
  const html=blocks.map(b=>{
   const rows=b.kids.map(({k,id,add})=>{
    const out=!!st.out[id],g=!!st.got[id];
    if(!out){total++;if(g)got++}
-   const bits=add?[k.note]:[k.grade&&('Gr '+k.grade),k.teacher,k.room&&('Rm '+k.room),k.parent&&('Parent: '+k.parent)];
-   const bst=k.booster&&/^(y|xl)/i.test(k.booster)?`<span class="tag">${/xl/i.test(k.booster)?'Large booster':'Booster'}</span>`:'';
-   const notToday=S.showAll&&!add&&!(k.days||[]).includes(day)?'<span class="tag" style="background:var(--line);color:var(--ink)">Not scheduled</span>':'';
+   const chips=[add?'<span class="chip new">Added</span>':'',S.showAll&&!add&&!(k.days||[]).includes(day)?'<span class="chip off">Not scheduled</span>':'',boosterChip(k.booster),
+     k.grade?`<span class="chip">${/^(k|tk|pk)$/i.test(k.grade)?esc(k.grade.toUpperCase()):'Gr '+esc(k.grade)}</span>`:'',k.room?`<span class="chip">Rm ${esc(k.room)}</span>`:''].join('');
+   const open=openKids.has(id),cs=contacts(k.parent);
+   const more=open?`<div class="more">${k.teacher?`<div><div class="lab">Teacher / gate</div>${esc(k.teacher)}</div>`:''}${k.note?`<div><div class="lab">Note</div>${esc(k.note)}</div>`:''}
+     ${cs.length?`<div><div class="lab">Parents / guardians</div>${cs.map(c=>`<div class="ct"><span>${esc(c.name)}</span>${c.phone?`<a href="${telHref(c.phone)}">${esc(c.phone)}</a>`:''}</div>`).join('')}</div>`:''}
+     ${!k.teacher&&!k.note&&!cs.length?'<div class="lab">No other details on the sheet.</div>':''}</div>`:'';
    return `<div class="kid${out?' isout':''}${g&&!out?' isgot':''}" data-id="${esc(id)}">
-    <div><div class="nm">${esc(kidName(k))}</div><div class="dt">${add?'<span class="tag new">Added</span>':''}${bst}${notToday}${esc(bits.filter(Boolean).join(' · '))}</div></div>
+    <button type="button" class="nm" data-act="info" aria-expanded="${open}">${esc(kidName(k))}</button>
+    <div class="chips">${chips}</div>
     ${add?`<button type="button" class="rm" data-act="rm" aria-label="Remove ${esc(kidName(k))}">✕</button>`:`<button type="button" class="out" data-act="out" aria-pressed="${out}">${out?'Called out':'Out?'}</button>`}
     <button type="button" class="got" data-act="got" aria-pressed="${g}">${g?'✓ Got':'Pick up'}</button>
+    ${more}
    </div>`}).join('');
   const n=b.kids.filter(x=>!st.out[x.id]).length,gn=b.kids.filter(x=>!st.out[x.id]&&st.got[x.id]).length;
-  return `<section class="school"><div class="sh"><div><h2>${esc(b.sc.name)}</h2><div class="ph">${b.sc.phone?esc(b.sc.phone):''}</div>${b.sc.note?`<div class="ph" style="color:var(--stop);font-weight:600">${esc(b.sc.note)}</div>`:''}</div>
+  return `<section class="school"><div class="sh"><div><h2><button type="button" class="sname" data-sch="${esc(b.sc.name)}" aria-expanded="${openSchools.has(b.sc.name)}">${esc(b.sc.name)}</button></h2>${openSchools.has(b.sc.name)?`<div class="sinfo">${b.sc.phone?`<a href="${telHref(b.sc.phone)}">${esc(b.sc.phone)}</a>`:''}${b.sc.address?`<a href="${mapHref(b.sc.address)}" target="_blank" rel="noopener">${esc(b.sc.address)}</a>`:''}${!b.sc.phone&&!b.sc.address?'<span class="ph">No phone or address on the sheet.</span>':''}</div>`:''}${b.sc.note?`<div class="ph" style="color:var(--stop);font-weight:600">${esc(b.sc.note)}</div>`:''}</div>
    <div class="time${b.early?' early':''}"><b>${esc(b.t||'—')}</b><span>${b.early?'Early release':'Release'}</span></div></div>
    ${rows}<div class="sf"><span>${gn} of ${n} picked up</span><button type="button" class="addk" data-add="${esc(b.sc.name)}">+ Add child</button></div></section>`;
  }).join('');
@@ -285,8 +316,10 @@ function render(){
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dayIdx=+b.dataset.i;render()});
 $('list').addEventListener('click',e=>{
  const add=e.target.closest('[data-add]');if(add){openAdd(add.dataset.add);return}
+ const sn=e.target.closest('[data-sch]');if(sn){const n=sn.dataset.sch;openSchools.has(n)?openSchools.delete(n):openSchools.add(n);render();return}
  const b=e.target.closest('[data-act]');if(!b)return;
  const id=b.closest('.kid').dataset.id,st=dayState(),dk=key(weekDates[dayIdx]);
+ if(b.dataset.act==='info'){openKids.has(id)?openKids.delete(id):openKids.add(id);render();return}
  if(b.dataset.act==='got'){st.got[id]?delete st.got[id]:st.got[id]=Date.now()}
  if(b.dataset.act==='out'){st.out[id]?delete st.out[id]:(st.out[id]=1,delete st.got[id])}
  if(b.dataset.act==='rm'){st.added=st.added.filter(a=>a.id!==id);delete st.got[id]}
@@ -316,7 +349,7 @@ function fillRoster(){
 $('pickList').addEventListener('click',e=>{
  const b=e.target.closest('[data-k]');if(!b)return;
  const k=pickKids[+b.dataset.k],school=$('addSchool').value,sc=S.route.schools.find(s=>s.name===school);
- addKid(school,kidName(k),[k.grade&&('Gr '+k.grade),k.teacher,k.room&&('Rm '+k.room),k.parent&&('Parent: '+k.parent)].filter(Boolean).join(' · '),kidId(sc,k),k.booster);
+ addKid(school,kidName(k),'',kidId(sc,k),k.booster);
 });
 function addKid(school,name,note,ref,booster){
  const st=dayState(),dk=key(weekDates[dayIdx]);
