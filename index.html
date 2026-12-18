@@ -58,7 +58,6 @@ header h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0;font-weight:8
 <style>
 #status{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:2px solid var(--bus);display:none}
 #status.err{border-color:var(--stop)}
-#sampleNote{font-size:13px;color:var(--mute);margin:12px 0 0}
 .school{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .sh{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
 .sh h2{margin:0;font-size:20px;line-height:1.15}
@@ -104,7 +103,6 @@ header h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0;font-weight:8
 </style>
 <main class="wrap">
  <div id="status" role="status"></div>
- <p id="sampleNote"></p>
  <div id="list"></div>
 </main>
 
@@ -216,17 +214,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DAYS=['mon','tue','wed','thu','fri'],DN=['Mon','Tue','Wed','Thu','Fri'];
 const LS='pickupRoute.v1';
 
-const SAMPLE={sample:true,listDate:'',schools:[
- {name:'Maple Grove Elementary',phone:'(555) 201-4400',address:'100 Sample St, Springfield',times:{mon:'2:30',tue:'2:30',wed:'1:15',thu:'2:30',fri:'2:30'},kids:[
-  {last:'ALVAREZ',first:'Nora',grade:'2',teacher:'Ms. Patel',room:'12',booster:'Y',days:['mon','tue','wed','thu','fri'],parent:'Diana'},
-  {last:'BROOKS',first:'Eli',grade:'K',teacher:'Mr. Owens',room:'4',booster:'Y',days:['mon','wed','fri'],parent:'Sam'},
-  {last:'CHEN',first:'Mia',grade:'4',teacher:'',room:'',booster:'N',days:['tue','thu'],parent:'Lily'}]},
- {name:'Harbor View Academy',phone:'(555) 388-1022',address:'200 Example Ave, Springfield',times:{mon:'2:45',tue:'2:45',wed:'2:45',thu:'2:45',fri:'1:45'},kids:[
-  {last:'DAVIS',first:'Owen',grade:'3',teacher:'Ms. Kim',room:'21',booster:'XL',days:['mon','tue','wed','thu','fri'],parent:'Rae'},
-  {last:'ESPINOZA',first:'Lucas',grade:'1',teacher:'',room:'',booster:'Y',days:['mon','thu','fri'],parent:'Ana'}]}]};
-
-let S={route:SAMPLE,mine:{},days:{},showAll:false};
+const EMPTY=()=>({listDate:'',schools:[]});
+let S={route:EMPTY(),mine:{},days:{},showAll:false};
 try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.route)S=Object.assign(S,v)}catch(e){}
+if(S.route.sample){S.route=EMPTY();S.mine={}}
 
 // ---------- dates ----------
 const pad=n=>String(n).padStart(2,'0');
@@ -244,7 +235,7 @@ const kidId=(sc,k)=>sc.name+'|'+(k.last||'')+'|'+(k.first||k.name||'');
 function mins(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);if(!m)return 9999;let h=+m[1];if(h<7)h+=12;return h*60+ +m[2]}
 function usual(sc){const c={};DAYS.forEach(d=>{const t=sc.times?.[d];if(t)c[t]=(c[t]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
 function dayState(){const k=key(weekDates[dayIdx]);return S.days[k]||(S.days[k]={got:{},out:{},added:[]})}
-const isMine=n=>S.route.sample?S.mine[n]!==false:S.mine[n]===true;
+const isMine=n=>S.mine[n]===true;
 const openKids=new Set(),openSchools=new Set();
 const PH=/(\+?1[\s.-]*)?\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g;
 function contacts(t){
@@ -272,8 +263,8 @@ function render(){
  const isToday=dk===todayKey;
  $('title').textContent=isToday?"Today's pickups":DN[dayIdx]+"'s pickups";
  const r=S.route;
- $('meta').textContent=(r.sample?'Sample route':'Route'+(r.listDate?' from '+r.listDate:''))+' · '+weekDates[dayIdx].toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
- $('sampleNote').textContent=r.sample?'These are made-up sample kids. Tap "Upload route" to load your PDF or a CSV.':'';
+ $('meta').textContent=(!r.schools.length?'No route loaded':'Route'+(r.listDate?' from '+r.listDate:''))+' · '+weekDates[dayIdx].toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+ 
  const schools=r.schools.filter(s=>isMine(s.name));
  let total=0,got=0;
  const blocks=schools.map(sc=>{
@@ -304,9 +295,11 @@ function render(){
    <div class="time${b.early?' early':''}"><b>${esc(b.t||'—')}</b><span>${b.early?'Early release':'Release'}</span></div></div>
    ${rows}<div class="sf"><span>${gn} of ${n} picked up</span><button type="button" class="addk" data-add="${esc(b.sc.name)}">+ Add child</button></div></section>`;
  }).join('');
- $('list').innerHTML=html||(schools.length?`<div class="empty">No pickups on ${DN[dayIdx]}.<br><button type="button" class="addk" data-add="">+ Add a child anyway</button></div>`:`<div class="empty">No schools selected.<br><button type="button" class="addk" id="pickSchools">Choose your schools</button></div>`);
- if(!schools.length&&!r.sample)$('schoolsBox').open=true;
+ $('list').innerHTML=html||(!r.schools.length?`<div class="empty">No route loaded yet.<br><button type="button" class="addk" id="emptyUp">Upload this week's route PDF</button></div>`:schools.length?`<div class="empty">No pickups on ${DN[dayIdx]}.<br><button type="button" class="addk" data-add="">+ Add a child anyway</button></div>`:`<div class="empty">No schools selected.<br><button type="button" class="addk" id="pickSchools">Choose your schools</button></div>`);
+ if(!schools.length&&r.schools.length)$('schoolsBox').open=true;
+ const eu=$('emptyUp');if(eu)eu.onclick=()=>$('file').click();
  const ps=$('pickSchools');if(ps)ps.onclick=()=>{$('schoolsBox').open=true;$('schoolsBox').scrollIntoView({behavior:'smooth'})};
+ $('schoolsBox').hidden=!r.schools.length;
  $('progTxt').textContent=`${got} of ${total} picked up`;
  $('progBar').style.width=total?(got/total*100)+'%':'0';
  $('showAllBtn').textContent=S.showAll?"Show only this day's kids":'Show everyone at each school';
@@ -416,11 +409,11 @@ $('csvLoadBtn').onclick=()=>{const r=parseRouteCSV($('csvPaste').value);if(useRo
 $('wipeBtn').onclick=()=>{
  if($('wipeBtn').dataset.sure!=='1'){$('wipeBtn').dataset.sure='1';$('wipeBtn').textContent='Tap again to delete everything';setTimeout(()=>{$('wipeBtn').dataset.sure='';$('wipeBtn').textContent='Delete all route data from this phone'},4000);return}
  try{localStorage.removeItem(LS)}catch(e){}
- S={route:SAMPLE,mine:{},days:{},showAll:false};$('wipeBtn').dataset.sure='';$('wipeBtn').textContent='Delete all route data from this phone';
+ S={route:EMPTY(),mine:{},days:{},showAll:false};$('wipeBtn').dataset.sure='';$('wipeBtn').textContent='Delete all route data from this phone';
  status('All route data was deleted from this phone.');render();
 };
 
-const tidy=()=>{if(!S.route.sample)S.route.schools=combineExtensions(S.route.schools)};
+const tidy=()=>{S.route.schools=combineExtensions(S.route.schools)};
 tidy();render();
 try{navigator.storage?.persist?.()}catch(e){}
 const WK='pickupWelcome.v1';
