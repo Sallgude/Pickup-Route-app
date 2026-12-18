@@ -169,7 +169,7 @@ dialog input,dialog select{width:100%;min-height:44px;font-size:16px;padding:8px
   <div class="priv"><b>Private by design.</b> The route file is read right on this phone and never uploaded. Your list and taps are saved only here, and the app works offline.</div>
   <ol class="steps">
    <li><b>Upload the route</b>Tap <i>Upload route</i> and pick the week's PDF. If it came in email or Slack, save it to Files first.</li>
-   <li><b>Choose your schools</b>Scroll down to <i>Schools on my route</i>, tap <i>Select none</i>, then tick the one or two schools you cover. The app remembers them for next week.</li>
+   <li><b>Choose your schools</b>Scroll down to <i>Schools on my route</i>, tick the one or two schools you cover. The app remembers them for next week.</li>
    <li><b>Check kids off</b>Tap <i>Pick up</i> when you have a child, <i>Out?</i> if they called out, and <i>+ Add child</i> for a last-minute add from that school's list.</li>
   </ol>
   <div class="wbtns">
@@ -190,7 +190,7 @@ dialog input,dialog select{width:100%;min-height:44px;font-size:16px;padding:8px
 </style>
 <dialog id="addDlg">
  <form id="addForm" method="dialog">
-  <h3>Add a child for <span id="addDay"></span></h3>
+  <h3 id="addTitle" tabindex="-1" autofocus style="outline:none">Add a child for <span id="addDay"></span></h3>
   <label class="f" for="addSchool">School</label>
   <select id="addSchool"></select>
   <label class="f">Not scheduled that day — tap to add</label>
@@ -244,7 +244,7 @@ const kidId=(sc,k)=>sc.name+'|'+(k.last||'')+'|'+(k.first||k.name||'');
 function mins(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);if(!m)return 9999;let h=+m[1];if(h<7)h+=12;return h*60+ +m[2]}
 function usual(sc){const c={};DAYS.forEach(d=>{const t=sc.times?.[d];if(t)c[t]=(c[t]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}
 function dayState(){const k=key(weekDates[dayIdx]);return S.days[k]||(S.days[k]={got:{},out:{},added:[]})}
-const isMine=n=>S.mine[n]!==false;
+const isMine=n=>S.route.sample?S.mine[n]!==false:S.mine[n]===true;
 const openKids=new Set(),openSchools=new Set();
 const PH=/(\+?1[\s.-]*)?\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g;
 function contacts(t){
@@ -305,6 +305,7 @@ function render(){
    ${rows}<div class="sf"><span>${gn} of ${n} picked up</span><button type="button" class="addk" data-add="${esc(b.sc.name)}">+ Add child</button></div></section>`;
  }).join('');
  $('list').innerHTML=html||(schools.length?`<div class="empty">No pickups on ${DN[dayIdx]}.<br><button type="button" class="addk" data-add="">+ Add a child anyway</button></div>`:`<div class="empty">No schools selected.<br><button type="button" class="addk" id="pickSchools">Choose your schools</button></div>`);
+ if(!schools.length&&!r.sample)$('schoolsBox').open=true;
  const ps=$('pickSchools');if(ps)ps.onclick=()=>{$('schoolsBox').open=true;$('schoolsBox').scrollIntoView({behavior:'smooth'})};
  $('progTxt').textContent=`${got} of ${total} picked up`;
  $('progBar').style.width=total?(got/total*100)+'%':'0';
@@ -336,7 +337,7 @@ function openAdd(school){
  const sel=$('addSchool'),names=S.route.schools.map(s=>s.name);
  sel.innerHTML=names.map(n=>`<option${n===school?' selected':''}>${esc(n)}</option>`).join('')+'<option value="__new">Other school…</option>';
  $('addDay').textContent=DN[dayIdx]+' '+(weekDates[dayIdx].getMonth()+1)+'/'+weekDates[dayIdx].getDate();
- $('addName').value='';$('addNote').value='';fillRoster();$('addDlg').showModal();
+ $('addName').value='';$('addNote').value='';fillRoster();$('addDlg').showModal();$('addTitle').focus();
 }
 let pickKids=[];
 function fillRoster(){
@@ -354,7 +355,7 @@ $('pickList').addEventListener('click',e=>{
 function addKid(school,name,note,ref,booster){
  const st=dayState(),dk=key(weekDates[dayIdx]);
  st.added.push({id:'add|'+Date.now(),school,name,note,ref:ref||'',booster:booster||''});
- delete S.mine[school];
+ S.mine[school]=true;
  save([dk,'prefs']);$('addDlg').close();render();
 }
 $('addSchool').onchange=fillRoster;
@@ -373,10 +374,10 @@ function status(msg,err,btn){const s=$('status');s.style.display=msg?'block':'no
 function useRoute(r,how){
  if(!r||!r.schools.length)return false;
  r.schools=combineExtensions(r.schools);
- const had=Object.keys(S.mine).length>0;
- S.route=r;if(had)r.schools.forEach(sc=>{if(!(sc.name in S.mine))S.mine[sc.name]=false});save(['route','prefs']);
+ const had=r.schools.some(sc=>S.mine[sc.name]===true);
+ S.route=r;save(['route','prefs']);
  const kidsN=r.schools.reduce((a,s)=>a+s.kids.length,0);
- status(`${how}: ${r.schools.length} schools, ${kidsN} children. ${had?'Your school picks were kept.':'Pick your schools under "Schools on my route" below.'}`);
+ status(`${how}: ${r.schools.length} schools, ${kidsN} children. ${had?'Your school picks were kept.':'Now tick your schools below.'}`);
  render();return true;
 }
 async function pdfPages(f){
